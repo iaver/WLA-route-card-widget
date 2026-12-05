@@ -25,7 +25,11 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -176,6 +180,9 @@ private fun SettingsScreen() {
             }
 
             Text(stringResource(R.string.disclaimer), style = MaterialTheme.typography.bodySmall)
+            var showLicences by remember { mutableStateOf(false) }
+            TextButton(onClick = { showLicences = true }) { Text(stringResource(R.string.licences)) }
+            if (showLicences) LicencesDialog(onDismiss = { showLicences = false })
         }
     }
 }
@@ -186,4 +193,25 @@ fun Section(title: String, content: @Composable () -> Unit) {
         Text(title, style = MaterialTheme.typography.titleMedium)
         content()
     }
+}
+
+/** Third-party notices (MIT for the ported card, Apache 2.0 for the libraries). */
+@Composable
+private fun LicencesDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val text = remember {
+        context.resources.openRawResource(R.raw.third_party_notices).bufferedReader().use { it.readText() }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.ok)) } },
+        title = { Text(stringResource(R.string.licences)) },
+        text = {
+            Text(
+                text,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
+            )
+        },
+    )
 }

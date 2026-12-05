@@ -340,3 +340,26 @@ private suspend fun Call.await(): Response = suspendCancellableCoroutine { cont 
     })
     cont.invokeOnCancellation { try { cancel() } catch (_: Exception) { } }
 }
+
+/**
+ * True when [raw] would send the token unencrypted (http://) to a host that is not
+ * obviously on the local network. Plain http is normal inside a home LAN, so this only
+ * warns; over the internet it exposes the token to anyone on the path.
+ */
+fun isCleartextToRemote(raw: String): Boolean {
+    val url = HaServer.normaliseBaseUrl(raw) ?: return false
+    if (url.isHttps) return false
+    val host = url.host.lowercase()
+    if (host == "localhost" || '.' !in host && ':' !in host) return false
+    if (listOf(".local", ".lan", ".home", ".internal", ".home.arpa", ".localdomain").any { host.endsWith(it) }) return false
+    if (':' in host) { // IPv6 literal: loopback, link-local, unique-local
+        return !(host == "::1" || host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd"))
+    }
+    val ip = host.split('.').map { it.toIntOrNull() ?: return true }
+    if (ip.size != 4) return true
+    return !(ip[0] == 10 || ip[0] == 127 ||
+        (ip[0] == 172 && ip[1] in 16..31) ||
+        (ip[0] == 192 && ip[1] == 168) ||
+        (ip[0] == 169 && ip[1] == 254) ||
+        (ip[0] == 100 && ip[1] in 64..127)) // CGNAT, also Tailscale
+}

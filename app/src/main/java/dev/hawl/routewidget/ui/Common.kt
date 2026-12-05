@@ -47,6 +47,7 @@ import dev.hawl.routewidget.R
 import dev.hawl.routewidget.data.HaClient
 import dev.hawl.routewidget.data.HaException
 import dev.hawl.routewidget.data.HaServer
+import dev.hawl.routewidget.data.isCleartextToRemote
 import dev.hawl.routewidget.data.ServerSettings
 import dev.hawl.routewidget.data.StopOption
 import dev.hawl.routewidget.logic.filterStops
@@ -106,6 +107,8 @@ fun ServerForm(onSaved: () -> Unit) {
             onValueChange = { url = it },
             label = { Text(stringResource(R.string.server_url)) },
             placeholder = { Text("http://homeassistant.local:8123") },
+            supportingText = cleartextWarning(url),
+            isError = isCleartextToRemote(url),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
@@ -115,7 +118,8 @@ fun ServerForm(onSaved: () -> Unit) {
             onValueChange = { fallback = it },
             label = { Text(stringResource(R.string.server_fallback_url)) },
             placeholder = { Text("https://example.ui.nabu.casa") },
-            supportingText = { Text(stringResource(R.string.server_fallback_help)) },
+            supportingText = cleartextWarning(fallback) ?: { Text(stringResource(R.string.server_fallback_help)) },
+            isError = isCleartextToRemote(fallback),
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
             modifier = Modifier.fillMaxWidth(),
@@ -169,6 +173,14 @@ fun ServerForm(onSaved: () -> Unit) {
         error?.let { Text(errorText(it), color = MaterialTheme.colorScheme.error) }
     }
 }
+
+/** "The token would travel unencrypted" under a URL field, when it would. */
+private fun cleartextWarning(url: String): (@Composable () -> Unit)? =
+    if (isCleartextToRemote(url)) {
+        { Text(stringResource(R.string.server_cleartext_warning)) }
+    } else {
+        null
+    }
 
 /** Searchable stop list, as the card's combobox: type to narrow, nearest first. */
 @Composable

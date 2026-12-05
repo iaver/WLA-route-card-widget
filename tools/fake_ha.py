@@ -330,5 +330,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=8123)
     parser.add_argument("--token", default="test-token")
+    parser.add_argument("--host", default="127.0.0.1",
+                        help="interface to listen on (the emulator reaches the host's loopback as 10.0.2.2)")
     args = parser.parse_args()
-    web.run_app(make_app(args.token), port=args.port)
+    web.run_app(make_app(args.token), host=args.host, port=args.port)

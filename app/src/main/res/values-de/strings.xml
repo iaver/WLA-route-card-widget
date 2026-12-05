@@ -19,6 +19,8 @@
     <string name="server_fallback_url">Ausweich-Adresse (optional)</string>
     <string name="server_fallback_help">Wird probiert, wenn die erste nicht erreichbar ist, z. B. deine externe oder Nabu-Casa-Adresse.</string>
     <string name="server_token">Langlebiger Zugriffstoken</string>
+    <string name="server_cleartext_warning">Unverschlüsselt: Dein Token wäre unterwegs lesbar. Für Adressen außerhalb deines Heimnetzes https:// verwenden.</string>
+    <string name="licences">Open-Source-Lizenzen</string>
     <string name="server_token_help">In Home Assistant: Profil → Sicherheit → Langlebige Zugriffstoken → Token erstellen. Wird nur auf diesem Gerät verschlüsselt gespeichert.</string>
     <string name="show_token">Token anzeigen</string>
     <string name="save_and_test">Speichern und testen</string>

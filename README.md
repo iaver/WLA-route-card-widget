@@ -59,6 +59,8 @@ CSS wrapping — RemoteViews rows don't wrap, so long lines are packed by estima
 The Home Assistant companion app does not share its login with other apps, so this
 app connects to Home Assistant on its own with a **long-lived access token**. The token
 is encrypted with an Android Keystore key and never leaves the device (backups are off).
+Plain `http://` works but sends the token unencrypted; the app warns when such a URL
+points outside your home network, so use `https://` for external access.
 
 The companion app is still used for two things:
 
@@ -116,8 +118,13 @@ The companion app is still used for two things:
 
 ## Build
 
-Requirements: JDK 17+ (with `javac`), Android SDK with platform `android-37.2`
-(the AndroidX libraries in use require compileSdk ≥ 37.1).
+Requirements: the Android SDK with platform `android-37.2` (the AndroidX libraries
+in use require compileSdk ≥ 37.1), set as `sdk.dir` in `local.properties` or via
+`ANDROID_HOME`. Any Java runtime can start the wrapper: the build itself runs on JDK 21,
+which Gradle finds on the machine or downloads once into `~/.gradle/jdks`
+(`gradle/gradle-daemon-jvm.properties`, foojay resolver). To use a JDK in an unusual
+place instead, add `org.gradle.java.installations.paths=/path/to/jdk` to your own
+`~/.gradle/gradle.properties`.
 
 ```bash
 ./gradlew :app:assembleRelease
@@ -145,7 +152,8 @@ incl. a NightLine, a disruption, a request budget):
 python3 tools/fake_ha.py --port 8123 --token test-token
 ```
 
-From the Android emulator, use `http://10.0.2.2:8123` and the token `test-token`.
+It listens on 127.0.0.1 only (`--host` to change). From the Android emulator, use
+`http://10.0.2.2:8123` and the token `test-token`.
 
 ## Layout
 
@@ -160,6 +168,11 @@ tools/fake_ha.py   fake Home Assistant for development
 ```
 
 ## Credits
+
+Third-party notices (the card's MIT licence, Apache 2.0 for the libraries) ship in the
+app under *Open-source licences* and are in
+[`third_party_notices.txt`](app/src/main/res/raw/third_party_notices.txt).
+
 
 - Data: Wiener Linien (data.wien.gv.at), CC BY 4.0, via the Wiener Linien Austria
   integration (MIT). Layout, rules and German/English texts follow its route card.
