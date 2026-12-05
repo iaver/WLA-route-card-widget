@@ -9,10 +9,12 @@ This app contains or is derived from the following third-party works.
 
 2. Libraries, licensed under the Apache License, Version 2.0 (full text below):
    - AndroidX: Core, Activity, Compose (UI, Foundation, Material 3), Glance,
-     WorkManager. Copyright The Android Open Source Project.
+     WorkManager, CameraX. Copyright The Android Open Source Project.
    - Kotlin standard library, kotlinx.coroutines, kotlinx.serialization.
      Copyright JetBrains s.r.o. and Kotlin Programming Language contributors.
    - OkHttp and Okio. Copyright Square, Inc.
+   - ZXing ("Zebra Crossing") core, for reading QR codes.
+     Copyright ZXing authors.
 
 3. Icons: Material Design Icons, https://pictogrammers.com/library/mdi/
    Pictogrammers Free License, https://pictogrammers.com/docs/general/license/

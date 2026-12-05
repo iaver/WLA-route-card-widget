@@ -62,6 +62,35 @@ is encrypted with an Android Keystore key and never leaves the device (backups a
 Plain `http://` works but sends the token unencrypted; the app warns when such a URL
 points outside your home network, so use `https://` for external access.
 
+**Use a separate Home Assistant user** for the widget, without admin rights: a long-lived
+token can do everything its user can. The integration's commands work for any user, and
+a separate user also gets its own trip-planner allowance.
+
+### What the app does to protect the token
+
+- Never puts the saved token back on screen; the field stays empty ("saved"), the
+  settings screen is left out of recent-app thumbnails, and the clipboard is cleared if
+  it still holds the pasted token.
+- Sends it only to the configured addresses: no redirects are followed, no credentials
+  in URLs, entity ids are checked so a request can't wander to other API endpoints.
+- Plain http to a home-network address (192.168.x.x, `*.local`, …) is only used on Wi-Fi,
+  Ethernet or a VPN, never on mobile data. After an https address fails, a plain-http
+  address listed after it is skipped (no downgrade an attacker could provoke). Put the
+  home address first and the https address (e.g. Nabu Casa) second.
+- **Scan QR code** only ever fills the token field: a QR code can't change the server
+  address, and nothing is sent until you tap *Save and test*. The camera permission is
+  asked for only when you tap *Scan*, the camera runs only while the scanner is open and
+  stops as soon as a token is read, frames are decoded on the phone (ZXing) and never
+  stored or sent, and the scanner screen can't be captured in screenshots, recordings or
+  the recent-apps view. Codes that don't hold a token are ignored.
+- Limits what a server can send (4 MB per answer, 32 MB for the entity list, no
+  WebSocket compression), shows no server-supplied error pages, logs nothing in release
+  builds.
+
+What it cannot do: on plain http inside a Wi-Fi network it cannot tell your home network
+from another one that uses the same addresses. If you use the phone on networks you
+don't trust, give Home Assistant https on the local address too, or use only an https URL.
+
 The companion app is still used for two things:
 
 1. **Opening Home Assistant**: tapping the widget heading opens the companion app
@@ -92,8 +121,10 @@ The companion app is still used for two things:
 
 1. Install the APK (see *Build*).
 2. Open **Route Card Widget**, enter your Home Assistant URL (and optionally a fallback
-   URL such as your Nabu Casa address), paste a long-lived access token
-   (*Profile → Security → Long-lived access tokens → Create token*), tap **Save and test**.
+   URL such as your Nabu Casa address), add a long-lived access token
+   (*Profile → Security → Long-lived access tokens → Create token*) and tap **Save and test**.
+   To skip copying the token between devices, tap **Generate QR code** in Home Assistant's
+   token dialog and **Scan QR code** in the app.
 3. Add the widget (button in the app, or long-press the home screen → Widgets). Pick
    a route sensor, or *Pick stops*, and the options (same as the card's editor:
    heading, more connections 0–3, map pins, data-source line, step-free, "search from
@@ -130,8 +161,11 @@ place instead, add `org.gradle.java.installations.paths=/path/to/jdk` to your ow
 ./gradlew :app:assembleRelease
 ```
 
-The APK is `app/build/outputs/apk/release/app-release.apk`. It is signed with the
-debug key so it installs as-is; use your own signing config to distribute it.
+The APK is `app/build/outputs/apk/release/app-release.apk`. Without further setup it
+is signed with the debug key, which is fine for your own phone. To give it to others,
+sign it with your own key: put `routecard.storeFile`, `routecard.storePassword`,
+`routecard.keyAlias` and `routecard.keyPassword` in `~/.gradle/gradle.properties`
+(never in the repository).
 
 ```bash
 ./gradlew :app:testDebugUnitTest :app:lintDebug
@@ -149,11 +183,11 @@ like the integration's (a late U3, a change at risk with a broken lift, alternat
 incl. a NightLine, a disruption, a request budget):
 
 ```bash
-python3 tools/fake_ha.py --port 8123 --token test-token
+python3 tools/fake_ha.py --port 8123 --token eyJhbGciOiJIUzI1NiJ9.ZmFrZS1oYQ.dGVzdC10b2tlbg
 ```
 
 It listens on 127.0.0.1 only (`--host` to change). From the Android emulator, use
-`http://10.0.2.2:8123` and the token `test-token`.
+`http://10.0.2.2:8123` and the token `eyJhbGciOiJIUzI1NiJ9.ZmFrZS1oYQ.dGVzdC10b2tlbg`.
 
 ## Layout
 

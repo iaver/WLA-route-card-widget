@@ -42,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -62,6 +63,8 @@ class SettingsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // The token is typed here: keep this screen out of the recent-apps thumbnails.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         setContent { AppTheme { SettingsScreen() } }
     }
 }
@@ -200,10 +203,10 @@ fun Section(title: String, content: @Composable () -> Unit) {
 /** This app's GPL 3.0 notice and text, then the third-party notices. */
 @Composable
 private fun LicencesDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val notice = stringResource(R.string.app_licence)
     val text = remember(notice) {
-        fun raw(id: Int) = context.resources.openRawResource(id).bufferedReader().use { it.readText() }
+        fun raw(id: Int) = resources.openRawResource(id).bufferedReader().use { it.readText() }
         notice + "\n\n" + raw(R.raw.gpl_3_0) + "\n\n" + raw(R.raw.third_party_notices)
     }
     AlertDialog(

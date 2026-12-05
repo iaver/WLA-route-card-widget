@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
+import app.routecardwidget.data.HaServer
 import app.routecardwidget.data.ServerSettings
 import app.routecardwidget.data.WidgetConfig
 import app.routecardwidget.ui.ConfigActivity
@@ -29,10 +30,11 @@ object Launch {
             }
             return pm.getLaunchIntentForPackage(pkg)!!
         }
-        val base = ServerSettings(context).url.trim().trimEnd('/')
-        if (base.isNotEmpty()) {
-            val withScheme = if ("://" in base) base else "http://$base"
-            return Intent(Intent.ACTION_VIEW, (if (path.isEmpty()) withScheme else "$withScheme/$path").toUri())
+        // Built as an http(s) URL on the configured host only, whatever the path holds.
+        val base = HaServer.normaliseBaseUrl(ServerSettings(context).url)
+        if (base != null) {
+            val url = if (path.isEmpty()) base else base.newBuilder().addPathSegments(path).build()
+            return Intent(Intent.ACTION_VIEW, url.toString().toUri()).addCategory(Intent.CATEGORY_BROWSABLE)
         }
         return settings(context)
     }

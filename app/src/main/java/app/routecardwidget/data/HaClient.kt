@@ -81,7 +81,9 @@ data class HaServer(
             // Keep a path prefix (reverse proxies under /ha/) but drop query/fragment.
             // The path must end in "/" so "api/..." resolves beneath it.
             val path = parsed.encodedPath.let { if (it.endsWith("/")) it else "$it/" }
-            return parsed.newBuilder().encodedPath(path).query(null).fragment(null).build()
+            // Credentials in the URL would end up in error messages and the browser fallback.
+            return parsed.newBuilder().encodedPath(path).query(null).fragment(null)
+                .username("").password("").build()
         }
     }
 }
@@ -98,25 +100,29 @@ data class HaServer(
 class HaClient(
     private val server: HaServer,
     private val http: OkHttpClient = defaultHttp,
+    /** Whether the token may go to this plain-http URL on the current network. */
+    private val cleartextAllowed: (HttpUrl) -> Boolean = { true },
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
     /** `GET /api/` — "API running." when the token works. */
     suspend fun ping(): String = withFallback { base ->
-        val body = get(base, "api/")
+        val body = get(base, "api/", MAX_BODY_BYTES)
         json.parseToJsonElement(body).jsonObject["message"]?.jsonPrimitive?.contentOrNull ?: "OK"
     }
 
     /** `GET /api/config` → HA version string, for the settings screen. */
     suspend fun version(): String? = withFallback { base ->
-        val body = get(base, "api/config")
+        val body = get(base, "api/config", MAX_BODY_BYTES)
         json.parseToJsonElement(body).jsonObject["version"]?.jsonPrimitive?.contentOrNull
     }
 
     /** One entity's state and attributes. */
     suspend fun entityState(entityId: String): EntityState = withFallback { base ->
+        // A strict id keeps the request on /api/states/<id> (no "../" to other endpoints).
+        if (!isEntityId(entityId)) throw HaException.NotFound(entityId)
         val body = try {
-            get(base, "api/states/$entityId")
+            get(base, "api/states/$entityId", MAX_BODY_BYTES)
         } catch (e: HaException.Http) {
             if (e.code == 404) throw HaException.NotFound(entityId) else throw e
         }
@@ -135,7 +141,7 @@ class HaClient(
      * `destination` + boolean `active`), so entity ids in any language match.
      */
     suspend fun routeEntities(): List<RouteEntity> = withFallback { base ->
-        val body = get(base, "api/states")
+        val body = get(base, "api/states", MAX_STATES_BYTES)
         json.parseToJsonElement(body).jsonArray.mapNotNull { el ->
             val obj = el.jsonObject
             val id = obj["entity_id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
@@ -202,19 +208,31 @@ class HaClient(
         val urls = server.urls()
         if (urls.isEmpty() || server.token.isBlank()) throw HaException.NotConfigured()
         var lastNetwork: Throwable? = null
+        var httpsFailed = false
         for (base in urls) {
+            if (!base.isHttps) {
+                // Never fall back from https to plain http: anyone in the middle can make
+                // the https attempt fail (bad certificate, dropped packets) to get the token
+                // in clear text. Put a plain-http home address first if you want one.
+                if (httpsFailed) continue
+                if (!cleartextAllowed(base)) {
+                    lastNetwork = CleartextSkipped(base.host)
+                    continue
+                }
+            }
             try {
                 return block(base)
             } catch (e: IOException) {
                 // Only a transport failure moves on to the next URL; an answer
                 // from HA (401, 404, an error result) is the answer.
+                if (base.isHttps) httpsFailed = true
                 lastNetwork = e
             }
         }
         throw HaException.Network(lastNetwork ?: IOException("unreachable"))
     }
 
-    private suspend fun get(base: HttpUrl, path: String): String {
+    private suspend fun get(base: HttpUrl, path: String, maxBytes: Long): String {
         val url = base.resolve(path) ?: throw IOException("Bad URL $base$path")
         val request = Request.Builder()
             .url(url)
@@ -223,12 +241,14 @@ class HaClient(
             .build()
         val response = http.newCall(request).await()
         response.use {
-            val body = it.body.string()
             when {
                 it.code == 401 || it.code == 403 -> throw HaException.Auth()
-                !it.isSuccessful -> throw HaException.Http(it.code, body.take(200))
+                // Redirects are not followed (HA's API never redirects; a redirect would
+                // take the request somewhere else). The body is not shown either: on a
+                // plain-http connection it could be anyone's text.
+                !it.isSuccessful -> throw HaException.Http(it.code, it.message.take(60))
             }
-            return body
+            return readBounded(it, maxBytes)
         }
     }
 
@@ -262,7 +282,10 @@ class HaClient(
             while (true) {
                 val msg = when (val event = incoming.receive()) {
                     is WsEvent.Failure -> throw (event.error as? IOException ?: IOException(event.error))
-                    is WsEvent.Message -> json.parseToJsonElement(event.text).jsonObject
+                    is WsEvent.Message -> {
+                        if (event.text.length > MAX_BODY_BYTES) throw IOException("WebSocket message too large")
+                        json.parseToJsonElement(event.text).jsonObject
+                    }
                 }
                 when (msg["type"]?.jsonPrimitive?.contentOrNull) {
                     "auth_required" -> socket.send(
@@ -285,7 +308,7 @@ class HaClient(
                         val err = msg["error"] as? JsonObject ?: JsonObject(emptyMap())
                         throw HaException.Command(
                             code = err["code"]?.jsonPrimitive?.contentOrNull ?: "unknown",
-                            message = err["message"]?.jsonPrimitive?.contentOrNull ?: "Command failed",
+                            message = (err["message"]?.jsonPrimitive?.contentOrNull ?: "Command failed").take(300),
                             translationKey = err["translation_key"]?.jsonPrimitive?.contentOrNull,
                             placeholders = (err["translation_placeholders"] as? JsonObject)
                                 ?.mapValues { (_, v) -> (v as? JsonPrimitive)?.contentOrNull ?: v.toString() }
@@ -317,14 +340,51 @@ class HaClient(
         private const val COMMAND_ID = 1
         private const val WS_TIMEOUT_MS = 30_000L
 
+        /** Route sensor attributes, a plan, the stop list: real ones are well below this. */
+        const val MAX_BODY_BYTES = 4L * 1024 * 1024
+
+        /** `/api/states` lists every entity; large installations reach a few MB. */
+        const val MAX_STATES_BYTES = 32L * 1024 * 1024
+
+        private val ENTITY_ID = Regex("^[a-z0-9_]+\\.[a-z0-9_]+$")
+
+        fun isEntityId(id: String): Boolean = ENTITY_ID.matches(id)
+
         val defaultHttp: OkHttpClient by lazy {
             OkHttpClient.Builder()
+                // HA's API never redirects; following one could hand the request (and on the
+                // same host, the token) to an address nobody configured.
+                .followRedirects(false)
+                .followSslRedirects(false)
+                // OkHttp offers permessage-deflate on WebSockets; without it a tiny
+                // compressed frame can't inflate into gigabytes in memory.
+                .addInterceptor { chain ->
+                    val req = chain.request()
+                    chain.proceed(
+                        if (req.header("Upgrade") != null) req.newBuilder().removeHeader("Sec-WebSocket-Extensions").build() else req,
+                    )
+                }
                 .connectTimeout(8, TimeUnit.SECONDS)
                 .readTimeout(20, TimeUnit.SECONDS)
                 .callTimeout(25, TimeUnit.SECONDS)
                 .pingInterval(10, TimeUnit.SECONDS)
                 .build()
         }
+    }
+}
+
+/** Reads a body, refusing anything larger than [maxBytes] instead of running out of memory. */
+private fun readBounded(response: Response, maxBytes: Long): String {
+    val source = response.body.source()
+    if (source.request(maxBytes + 1)) throw IOException("Response larger than ${maxBytes / 1024 / 1024} MB")
+    return source.buffer.readUtf8()
+}
+
+/** A plain-http URL left out because the token must not travel that way on this network. */
+class CleartextSkipped(val host: String) : IOException("Plain http to $host is not used on this network") {
+    companion object {
+        /** Whether [e] (or anything it wraps) is a skipped plain-http URL. */
+        fun isIn(e: Throwable): Boolean = generateSequence(e) { it.cause }.take(8).any { it is CleartextSkipped }
     }
 }
 
@@ -348,18 +408,28 @@ private suspend fun Call.await(): Response = suspendCancellableCoroutine { cont 
  */
 fun isCleartextToRemote(raw: String): Boolean {
     val url = HaServer.normaliseBaseUrl(raw) ?: return false
-    if (url.isHttps) return false
-    val host = url.host.lowercase()
-    if (host == "localhost" || '.' !in host && ':' !in host) return false
-    if (listOf(".local", ".lan", ".home", ".internal", ".home.arpa", ".localdomain").any { host.endsWith(it) }) return false
-    if (':' in host) { // IPv6 literal: loopback, link-local, unique-local
-        return !(host == "::1" || host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd"))
-    }
-    val ip = host.split('.').map { it.toIntOrNull() ?: return true }
-    if (ip.size != 4) return true
-    return !(ip[0] == 10 || ip[0] == 127 ||
-        (ip[0] == 172 && ip[1] in 16..31) ||
-        (ip[0] == 192 && ip[1] == 168) ||
-        (ip[0] == 169 && ip[1] == 254) ||
-        (ip[0] == 100 && ip[1] in 64..127)) // CGNAT, also Tailscale
+    return !url.isHttps && !isLocalHost(url.host)
 }
+
+/**
+ * True for names and addresses that only make sense inside a local network:
+ * single-label names, mDNS/home suffixes, loopback, private, link-local and
+ * CGNAT/Tailscale ranges (IPv4), loopback/link-local/unique-local (IPv6).
+ */
+fun isLocalHost(rawHost: String): Boolean {
+    val host = rawHost.lowercase().removePrefix("[").removeSuffix("]")
+    if (':' in host) { // IPv6 literal
+        return host == "::1" || host.startsWith("fe80:") || host.startsWith("fc") || host.startsWith("fd")
+    }
+    val parts = host.split('.')
+    val ip = parts.map { it.toIntOrNull() }
+    if (parts.size == 4 && ip.all { it != null && it in 0..255 }) {
+        val (a, b) = ip[0]!! to ip[1]!!
+        return a == 10 || a == 127 || (a == 172 && b in 16..31) || (a == 192 && b == 168) ||
+            (a == 169 && b == 254) || (a == 100 && b in 64..127)
+    }
+    if (host == "localhost" || '.' !in host) return true
+    return LOCAL_SUFFIXES.any { host.endsWith(it) }
+}
+
+private val LOCAL_SUFFIXES = listOf(".local", ".lan", ".home", ".internal", ".home.arpa", ".localdomain")

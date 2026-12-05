@@ -1,5 +1,12 @@
 package app.routecardwidget.ui
 
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -20,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
@@ -44,9 +52,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.routecardwidget.R
-import app.routecardwidget.data.HaClient
 import app.routecardwidget.data.HaException
 import app.routecardwidget.data.HaServer
+import app.routecardwidget.data.CleartextSkipped
 import app.routecardwidget.data.isCleartextToRemote
 import app.routecardwidget.data.ServerSettings
 import app.routecardwidget.data.StopOption
@@ -71,7 +79,11 @@ fun AppTheme(content: @Composable () -> Unit) {
 @Composable
 fun errorText(e: Throwable): String = when (e) {
     is HaException.Auth -> stringResource(R.string.error_auth)
-    is HaException.Network -> stringResource(R.string.error_network, e.message ?: "")
+    is HaException.Network -> if (CleartextSkipped.isIn(e)) {
+        stringResource(R.string.error_cleartext_skipped)
+    } else {
+        stringResource(R.string.error_network, e.message ?: "")
+    }
     is HaException.NotConfigured -> stringResource(R.string.error_not_configured)
     is HaException.Http -> stringResource(R.string.error_http, e.code)
     is HaException.Command -> when (e.code) {
@@ -79,7 +91,24 @@ fun errorText(e: Throwable): String = when (e) {
         "unknown_command" -> stringResource(R.string.error_no_integration)
         else -> e.message ?: e.code
     }
+    is InvalidToken -> stringResource(R.string.error_token_shape)
     else -> e.message ?: e.toString()
+}
+
+private class InvalidToken : Exception("Not an access token")
+
+/** A long-lived access token is a JWT: only RFC 6750 token characters, no spaces or line breaks. */
+fun isTokenShaped(token: String): Boolean = token.length in 20..4096 && TOKEN_CHARS.matches(token)
+
+private val TOKEN_CHARS = Regex("^[A-Za-z0-9._~+/=-]+$")
+
+/** After pasting the token, don't leave it on the clipboard for every other app and keyboard. */
+private fun clearClipboardIfHolds(context: Context, secret: String) {
+    val cm = context.getSystemService(ClipboardManager::class.java) ?: return
+    val text = runCatching { cm.primaryClip?.getItemAt(0)?.text?.toString()?.trim() }.getOrNull()
+    if (text != secret) return
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) cm.clearPrimaryClip()
+    else cm.setPrimaryClip(android.content.ClipData.newPlainText("", ""))
 }
 
 /**
@@ -93,13 +122,24 @@ fun ServerForm(onSaved: () -> Unit) {
     val settings = remember { ServerSettings(context) }
     var url by rememberSaveable { mutableStateOf(settings.url) }
     var fallback by rememberSaveable { mutableStateOf(settings.fallbackUrl) }
-    var token by rememberSaveable { mutableStateOf(settings.token) }
+    // The saved token is never put back into the field (anyone holding the unlocked phone
+    // could reveal and copy it), and the typed one is kept out of saved instance state.
+    var token by remember { mutableStateOf("") }
+    var hasSavedToken by remember { mutableStateOf(settings.token.isNotBlank()) }
     var showToken by rememberSaveable { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<Throwable?>(null) }
     val scope = rememberCoroutineScope()
     val okTemplate = stringResource(R.string.connection_ok)
+    val scannedText = stringResource(R.string.scan_done)
+    val deniedText = stringResource(R.string.scan_permission_denied)
+    var scanning by rememberSaveable { mutableStateOf(false) } // stays open when the phone is turned
+    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+    // The camera permission is asked for only when someone taps "Scan", never up front.
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) scanning = true else status = deniedText
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
@@ -127,11 +167,16 @@ fun ServerForm(onSaved: () -> Unit) {
         OutlinedTextField(
             value = token,
             onValueChange = { token = it },
-            label = { Text(stringResource(R.string.server_token)) },
+            label = { Text(stringResource(if (hasSavedToken) R.string.server_token_saved_label else R.string.server_token)) },
+            placeholder = if (hasSavedToken) {
+                { Text(stringResource(R.string.server_token_saved)) }
+            } else {
+                null
+            },
             supportingText = { Text(stringResource(R.string.server_token_help)) },
             singleLine = true,
             visualTransformation = if (showToken) VisualTransformation.None else PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             trailingIcon = {
                 IconButton(onClick = { showToken = !showToken }) {
                     Icon(painterResource(R.drawable.ic_key_alert_outline), stringResource(R.string.show_token))
@@ -139,23 +184,57 @@ fun ServerForm(onSaved: () -> Unit) {
             },
             modifier = Modifier.fillMaxWidth(),
         )
+        if (hasCamera) {
+            OutlinedButton(onClick = {
+                status = null
+                error = null
+                val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                    PackageManager.PERMISSION_GRANTED
+                if (granted) scanning = true else cameraPermission.launch(Manifest.permission.CAMERA)
+            }) {
+                Icon(painterResource(R.drawable.ic_qrcode_scan), null, Modifier.padding(end = 8.dp))
+                Text(stringResource(R.string.scan_token))
+            }
+        }
+        if (scanning) {
+            QrTokenScanner(
+                onToken = {
+                    // Only fills the field: the URL stays as typed, and nothing is sent
+                    // until "Save and test" is tapped.
+                    token = it
+                    showToken = false
+                    scanning = false
+                    status = scannedText
+                },
+                onDismiss = { scanning = false },
+            )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Button(
-                enabled = !busy && url.isNotBlank() && token.isNotBlank(),
+                enabled = !busy && url.isNotBlank() && (token.isNotBlank() || hasSavedToken),
                 onClick = {
                     busy = true
                     status = null
                     error = null
                     scope.launch {
                         try {
-                            val server = HaServer(url, fallback.ifBlank { null }, token.trim())
+                            val typed = token.trim()
+                            if (typed.isNotEmpty() && !isTokenShaped(typed)) throw InvalidToken()
+                            val useToken = typed.ifEmpty { settings.token }
+                            val server = HaServer(url, fallback.ifBlank { null }, useToken)
                             if (server.urls().isEmpty()) throw HaException.NotConfigured()
-                            val client = HaClient(server)
+                            val client = settings.clientFor(server)
                             client.ping()
                             val version = client.version() ?: "?"
                             settings.url = url
                             settings.fallbackUrl = fallback
-                            settings.token = token
+                            settings.token = useToken
+                            if (typed.isNotEmpty()) {
+                                clearClipboardIfHolds(context, typed)
+                                token = ""
+                                showToken = false
+                                hasSavedToken = true
+                            }
                             status = okTemplate.format(version)
                             onSaved()
                         } catch (e: Exception) {

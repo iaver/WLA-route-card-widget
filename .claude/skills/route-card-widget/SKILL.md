@@ -46,11 +46,11 @@ behaviour, check the card's source (`src/wiener-linien-austria-route-card.ts`,
 
 1. Start the fake HA (listens on 127.0.0.1; the emulator reaches it as `10.0.2.2`):
    ```bash
-   python3 -u tools/fake_ha.py --port 18123 --token test-token
+   python3 -u tools/fake_ha.py --port 18123 --token eyJhbGciOiJIUzI1NiJ9.ZmFrZS1oYQ.dGVzdC10b2tlbg
    ```
 2. Boot an AVD headless (`emulator -avd <name> -no-window -gpu swiftshader_indirect`),
    then `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
-3. In the app: URL `http://10.0.2.2:18123`, token `test-token`, *Save and test*, then
+3. In the app: URL `http://10.0.2.2:18123`, token `eyJhbGciOiJIUzI1NiJ9.ZmFrZS1oYQ.dGVzdC10b2tlbg`, *Save and test*, then
    *Add widget* (pinned widgets get configured through the pin callback).
 4. Screenshot with `adb exec-out screencap -p > shot.png` and check the render.
    Check `adb logcat -s AndroidRuntime RouteRefresher` for crashes.
@@ -66,8 +66,19 @@ The fake HA's budget is 5 plans refilling 1 per 60 s, so the budget note and the
   the main thread crashes with `NetworkOnMainThreadException`.
 - Ad-hoc (pick stops) mode spends the user's trip-planner budget: fetch only while the
   screen is interactive and keep the card's cadence (`AdhocLogic`).
-- The token never goes into logs, URLs, intents or the clipboard. `PushReceiver` is
-  exported for the companion app, so it may only trigger a debounced route re-read.
+- The token never goes into logs, URLs, intents or the clipboard, and is never shown
+  again after saving. `PushReceiver` is exported for the companion app, so it may only
+  trigger a debounced route re-read.
+- All HA traffic goes through `ServerSettings.client()` / `clientFor()` so the plain-http
+  policy (`cleartextAllowed`: no LAN http on mobile data) and the no-downgrade rule in
+  `HaClient.tryUrls` apply. Keep `followRedirects(false)`, the body-size limits and the
+  entity-id check; `HaClientTest` covers each.
+- QR scanning (`ui/QrScanner.kt`, CameraX + ZXing) may only ever fill the token
+  field: never take a server URL from a QR code, keep the dialog `SecureFlagPolicy.SecureOn`
+  with a TextureView preview, unbind the camera as soon as a token is read, and ask for
+  the camera permission only on tap. `QrDecoderTest` covers decoding and the token-only rule.
+- Every `adb` command names the emulator (`adb -s emulator-5554`): a real phone may be
+  connected over USB.
 - Exported `ConfigActivity` must reject widget ids that are not ours.
 - The app is GPL-3.0-or-later (`LICENSE`); `app/src/main/res/raw/gpl_3_0.txt` must stay an
   identical copy (a unit test checks). Third-party code or assets added to the app go

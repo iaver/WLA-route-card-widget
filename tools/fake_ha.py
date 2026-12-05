@@ -5,7 +5,7 @@ Serves the parts of HA the widget uses, with data shaped like the Wiener Linien
 Austria integration's (route sensor attributes, `wiener_linien_austria/stops`,
 `wiener_linien_austria/plan`), generated relative to the current time:
 
-    python3 tools/fake_ha.py --port 8123 --token test-token
+    python3 tools/fake_ha.py --port 8123 --token eyJhbGciOiJIUzI1NiJ9.ZmFrZS1oYQ.dGVzdC10b2tlbg
 
 From the Android emulator the host is http://10.0.2.2:8123.
 
@@ -329,7 +329,7 @@ def make_app(token: str):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--port", type=int, default=8123)
-    parser.add_argument("--token", default="test-token")
+    parser.add_argument("--token", default="eyJhbGciOiJIUzI1NiJ9.ZmFrZS1oYQ.dGVzdC10b2tlbg")
     parser.add_argument("--host", default="127.0.0.1",
                         help="interface to listen on (the emulator reaches the host's loopback as 10.0.2.2)")
     args = parser.parse_args()

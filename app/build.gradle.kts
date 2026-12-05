@@ -20,14 +20,28 @@ android {
         versionName = "1.0.0"
     }
 
+    // Release signing from your own keystore, configured outside the repository, e.g. in
+    // ~/.gradle/gradle.properties: routecard.storeFile, routecard.storePassword,
+    // routecard.keyAlias, routecard.keyPassword. Without it, release falls back to the
+    // debug key (fine for your own phone, not for giving the APK to others).
+    val releaseStore = providers.gradleProperty("routecard.storeFile").orNull
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = providers.gradleProperty("routecard.storePassword").get()
+                keyAlias = providers.gradleProperty("routecard.keyAlias").get()
+                keyPassword = providers.gradleProperty("routecard.keyPassword").get()
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key so `assembleRelease` yields an installable APK
-            // out of the box. Swap in your own signingConfig before distributing.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
@@ -64,6 +78,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
+    // QR scanning for the access token: CameraX for frames, ZXing to decode them on the device.
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

@@ -1,5 +1,7 @@
 package app.routecardwidget.ui
 
+import app.routecardwidget.data.HaClient
+
 import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
@@ -289,7 +291,7 @@ private fun ConfigScreen(initial: WidgetConfig, onSave: (WidgetConfig) -> Unit, 
                 modifier = Modifier.fillMaxWidth(),
             )
 
-            val valid = if (adhoc) cfg.from != null && cfg.to != null else cfg.entity.startsWith("sensor.")
+            val valid = if (adhoc) cfg.from != null && cfg.to != null else cfg.entity.startsWith("sensor.") && HaClient.isEntityId(cfg.entity)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onCancel) { Text(stringResource(android.R.string.cancel)) }
                 Button(enabled = valid, onClick = {

@@ -1,6 +1,8 @@
 package app.routecardwidget.data
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -22,6 +24,7 @@ import javax.crypto.spec.GCMParameterSpec
  * ciphertext does not travel to a device where the key does not exist.
  */
 class ServerSettings(context: Context) {
+    private val appContext = context.applicationContext
     private val prefs = context.applicationContext
         .getSharedPreferences("server", Context.MODE_PRIVATE)
 
@@ -44,7 +47,11 @@ class ServerSettings(context: Context) {
     fun server(): HaServer? =
         if (isConfigured) HaServer(url, fallbackUrl.ifBlank { null }, token) else null
 
-    fun client(): HaClient = HaClient(server() ?: throw HaException.NotConfigured())
+    fun client(): HaClient = clientFor(server() ?: throw HaException.NotConfigured())
+
+    /** A client for [server] that follows this device's plain-http policy. */
+    fun clientFor(server: HaServer): HaClient =
+        HaClient(server, cleartextAllowed = { url -> cleartextAllowed(appContext, url.host) })
 
     // ------------------------------------------------------------------
 
@@ -90,4 +97,23 @@ class ServerSettings(context: Context) {
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         private const val IV_BYTES = 12
     }
+}
+
+/**
+ * Plain http to a home-network address (192.168.x.x, homeassistant.local, …) only
+ * makes sense on Wi-Fi, Ethernet or a VPN. On mobile data such an address leads into
+ * the carrier's network, not your home, so the token is not sent there; the
+ * fallback URL is used instead. Public http addresses are the user's explicit
+ * choice (the settings screen warns about them).
+ */
+fun cleartextAllowed(context: Context, host: String): Boolean {
+    if (!isLocalHost(host)) return true
+    val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true
+    val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return true
+    val local = listOf(
+        NetworkCapabilities.TRANSPORT_WIFI,
+        NetworkCapabilities.TRANSPORT_ETHERNET,
+        NetworkCapabilities.TRANSPORT_VPN,
+    ).any(caps::hasTransport)
+    return local || !caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
 }

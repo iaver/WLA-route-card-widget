@@ -200,4 +200,99 @@ class HaClientTest {
         assertNull(HaServer.normaliseBaseUrl("   "))
         assertEquals(1, HaServer("http://a:8123", "http://a:8123/", "t").urls().size)
     }
+
+    // ---------------------------------------------------------------- security
+
+    @Test
+    fun dropsCredentialsFromUrls() {
+        assertEquals("http://ha.example.com:8123/", HaServer.normaliseBaseUrl("http://user:pw@ha.example.com:8123")!!.toString())
+    }
+
+    @Test
+    fun refusesEntityIdsThatLeaveTheStatesPath() = runBlocking {
+        for (bad in listOf("sensor.x/../../config", "sensor.x?y=1", "../api/config", "sensor.X", "sensor")) {
+            try {
+                client().entityState(bad); fail(bad)
+            } catch (_: HaException.NotFound) {
+            }
+        }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun doesNotFollowRedirects() = runBlocking {
+        server.enqueue(MockResponse.Builder().code(302).addHeader("Location", "http://127.0.0.1:9/steal").build())
+        try {
+            client().ping(); fail()
+        } catch (e: HaException.Http) {
+            assertEquals(302, e.code)
+        }
+        assertEquals(1, server.requestCount)
+    }
+
+    @Test
+    fun errorTextFromTheServerIsNotPassedOn() = runBlocking {
+        server.enqueue(json("Your token expired, log in at http://evil.example", 500))
+        try {
+            client().ping(); fail()
+        } catch (e: HaException.Http) {
+            assertTrue(e.message!!, "evil" !in e.message!!)
+        }
+    }
+
+    @Test
+    fun refusesOversizedResponses() = runBlocking {
+        server.enqueue(json("\"" + "x".repeat((HaClient.MAX_BODY_BYTES + 10).toInt()) + "\""))
+        try {
+            client().ping(); fail()
+        } catch (e: HaException.Network) {
+            assertTrue(e.message!!, "larger" in e.message!!)
+        }
+    }
+
+    @Test
+    fun aFailedHttpsAttemptNeverFallsBackToPlainHttp() = runBlocking {
+        server.enqueue(json("""{"message":"API running."}"""))
+        // The https address fails (refused here; a bad certificate or dropped packets
+        // elsewhere): the plain-http fallback must not get the token.
+        val c = HaClient(HaServer("https://127.0.0.1:9", server.url("/").toString(), "t"))
+        try {
+            c.ping(); fail()
+        } catch (_: HaException.Network) {
+        }
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun skipsPlainHttpTheNetworkPolicyForbids() = runBlocking {
+        server.enqueue(json("""{"message":"API running."}"""))
+        val primary = "http://127.0.0.1:9"
+        val c = HaClient(
+            HaServer(primary, server.url("/").toString(), "t"),
+            cleartextAllowed = { it.port != 9 },
+        )
+        assertEquals("API running.", c.ping())
+        val blocked = HaClient(HaServer(primary, null, "t"), cleartextAllowed = { false })
+        try {
+            blocked.ping(); fail()
+        } catch (e: HaException.Network) {
+            assertTrue(CleartextSkipped.isIn(e))
+        }
+    }
+
+    @Test
+    fun webSocketDoesNotOfferCompression() = runBlocking {
+        val ws = FakeWs { """{"id":${it["id"]},"type":"result","success":true,"result":{"stops":[]}}""" }
+        server.enqueue(MockResponse.Builder().webSocketUpgrade(ws).build())
+        client().stops()
+        assertNull(server.takeRequest().headers["Sec-WebSocket-Extensions"])
+    }
+
+    @Test
+    fun localHosts() {
+        listOf("192.168.1.5", "10.0.2.2", "172.20.0.3", "100.101.1.2", "homeassistant", "ha.local", "fd00::5", "[fe80::1]", "localhost")
+            .forEach { assertTrue(it, isLocalHost(it)) }
+        listOf("ha.example.com", "203.0.113.7", "172.32.0.1", "8.8.8.8", "2001:db8::1", "local.example.com")
+            .forEach { assertTrue(it, !isLocalHost(it)) }
+    }
 }
