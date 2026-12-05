@@ -20,7 +20,7 @@
     <string name="server_fallback_help">Wird probiert, wenn die erste nicht erreichbar ist, z. B. deine externe oder Nabu-Casa-Adresse.</string>
     <string name="server_token">Langlebiger Zugriffstoken</string>
     <string name="server_cleartext_warning">Unverschlüsselt: Dein Token wäre unterwegs lesbar. Für Adressen außerhalb deines Heimnetzes https:// verwenden.</string>
-    <string name="app_licence">Copyright © 2026 die Autoren von Route Card Widget. Diese App ist freie Software: Du kannst sie unter den Bedingungen der GNU General Public License, Version 3, weitergeben und/oder verändern. Sie kommt OHNE JEDE GEWÄHRLEISTUNG. Den vollständigen Text findest du unter „Open-Source-Lizenzen“.</string>
+    <string name="app_licence">Copyright © 2026 Ivan Averintsev &lt;ai@arrrrgh.org&gt;. Diese App ist freie Software: Du kannst sie unter den Bedingungen der GNU General Public License, Version 3 oder (nach deiner Wahl) jeder späteren Version, weitergeben und/oder verändern. Sie kommt OHNE JEDE GEWÄHRLEISTUNG. Den vollständigen Text findest du unter „Open-Source-Lizenzen“.</string>
     <string name="licences">Open-Source-Lizenzen</string>
     <string name="server_token_help">In Home Assistant: Profil → Sicherheit → Langlebige Zugriffstoken → Token erstellen. Wird nur auf diesem Gerät verschlüsselt gespeichert.</string>
     <string name="show_token">Token anzeigen</string>

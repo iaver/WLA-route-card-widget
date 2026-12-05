@@ -21,7 +21,7 @@
     <string name="server_fallback_help">Tried when the first one can\'t be reached, e.g. your external or Nabu Casa URL.</string>
     <string name="server_token">Long-lived access token</string>
     <string name="server_cleartext_warning">Not encrypted: your token would be readable on the way. Use https:// for addresses outside your home network.</string>
-    <string name="app_licence">Copyright © 2026 the Route Card Widget authors. This app is free software: you can redistribute and/or modify it under the terms of the GNU General Public License, version 3. It comes with ABSOLUTELY NO WARRANTY. See \"Open-source licences\" for the full text.</string>
+    <string name="app_licence">Copyright © 2026 Ivan Averintsev &lt;ai@arrrrgh.org&gt;. This app is free software: you can redistribute and/or modify it under the terms of the GNU General Public License, version 3 or (at your option) any later version. It comes with ABSOLUTELY NO WARRANTY. See \"Open-source licences\" for the full text.</string>
     <string name="licences">Open-source licences</string>
     <string name="server_token_help">In Home Assistant: your profile → Security → Long-lived access tokens → Create token. Stored encrypted on this device only.</string>
     <string name="show_token">Show token</string>

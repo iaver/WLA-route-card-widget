@@ -184,13 +184,13 @@ app under *Open-source licences* and are in
 
 ## License
 
-Copyright © 2026 the Route Card Widget authors.
+Copyright © 2026 Ivan Averintsev <ai@arrrrgh.org>
 
 This program is free software: you can redistribute it and/or modify it under the terms
-of the GNU General Public License, version 3, as published by the Free Software
-Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY
-WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
-PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
+of the GNU General Public License as published by the Free Software Foundation, either
+version 3 of the License, or (at your option) any later version. It is distributed in
+the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
 
 Parts of it are ported from the Wiener Linien Austria route card (MIT) and it uses
 libraries under the Apache License 2.0; their notices are in

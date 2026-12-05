@@ -69,7 +69,7 @@ The fake HA's budget is 5 plans refilling 1 per 60 s, so the budget note and the
 - The token never goes into logs, URLs, intents or the clipboard. `PushReceiver` is
   exported for the companion app, so it may only trigger a debounced route re-read.
 - Exported `ConfigActivity` must reject widget ids that are not ours.
-- The app is GPL-3.0 (`LICENSE`); `app/src/main/res/raw/gpl_3_0.txt` must stay an
+- The app is GPL-3.0-or-later (`LICENSE`); `app/src/main/res/raw/gpl_3_0.txt` must stay an
   identical copy (a unit test checks). Third-party code or assets added to the app go
   into `app/src/main/res/raw/third_party_notices.txt`, and must be GPL-3.0-compatible
   (no GPL-2.0-only, no proprietary licences).
