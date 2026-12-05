@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The walk between two rides: a dotted vertical line (tinted). -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/dot_tile"
+    android:tileModeX="clamp"
+    android:tileModeY="repeat" />

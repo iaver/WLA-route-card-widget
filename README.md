@@ -1,0 +1,170 @@
+# WL Route Widget
+
+An Android home-screen widget that shows a **Wiener Linien Austria** route the way the
+integration's **route card** does — countdown, the strand of rides in line colours,
+changes with their buffer grade, lifts and stairs, disruptions, later connections —
+using data from your Home Assistant instance.
+
+It works with the [Wiener Linien Austria](https://github.com/rolandzeiner/wiener-linien-austria)
+integration (route sensors and the `wiener_linien_austria/plan` / `stops` WebSocket
+commands). No request goes from the phone to Wiener Linien: everything comes from
+Home Assistant.
+
+## What it does
+
+Two modes, like the card:
+
+| Mode | Source | Like the card's |
+|---|---|---|
+| **Route** | a route's `sensor.<route>_next_connection` (REST `GET /api/states/…`) | `entity: sensor.…` |
+| **Pick stops** | `wiener_linien_austria/plan` over HA's WebSocket API | ad-hoc mode (no `entity`) |
+
+What the widget shows and does, ported from the card's own code
+(`src/wiener-linien-austria-route-card.ts`, `src/utils/route.ts`):
+
+- **Hero**: "Abfahrt in 5 min" with departure–arrival and "16 min, 1 Umstieg"; for a
+  chosen time, the clock time and day ("Abfahrt Di., 08.12. 18:55", "Ankunft 19:09").
+- **Strand**: one row per stop with a time column, a rail in the line colour, the
+  vehicle in a disk where each ride starts, a hollow ring where you get off, a dotted
+  line for the walk, a filled dot at the destination.
+- Late rides: expected time in red with the planned one struck through; live icon on
+  realtime rides; "alle 4 min" or "danach 19:44, 19:52".
+- **Tap "7 Stationen"** to unfold the stops in between with their times.
+- **Changes**: "Umstieg, 4 min Fußweg", a solid chip for *Knapp* / *Anschluss
+  gefährdet*, a quiet check line for enough buffer, lifts/stairs/escalators (an alarm
+  chip when out of service), "Nächster erreichbar: 19:45".
+- **Notices**: lift/escalator outages at stations the trip uses, then disruptions on
+  its lines (same matching rules and limit as the card).
+- **Map pins** after boarding stops and the destination (Vienna city map, or an
+  OpenStreetMap search for stops without coordinates).
+- **Weitere Verbindungen (n)**: tap to unfold, tap one to see its full strand.
+- "Letzte Verbindung ohne Nachtbus 00:20" from 22:00 for routes.
+- **Pick stops mode** adds: From/To pickers (search with the card's folding and
+  ranking, so `wahringer strasse` finds *Währinger Straße*), swap, *Jetzt / Abfahrt um /
+  Ankunft bis* with a date-time picker, **Früher / Später** paging with the card's exact
+  rules, the request-budget note ("Noch 2 Abfragen, +1 in 30 s"), the integration's
+  error table, "Ab hier suchen" at each change (optional), and the 30-minute idle pause.
+- Line colours from the integration's `line_colors`, NightLines navy/yellow.
+- German and English (the card's own strings), light/dark/auto theme.
+- A **compact** layout when the widget is one row tall: the countdown, times, line
+  badges and a warning chip if a change is tight.
+- Tap the **heading** to open the Home Assistant companion app (optionally at a
+  dashboard path); tap **"Zuletzt aktualisiert"** to refresh.
+
+What it can't copy: the card's fonts (widgets can only use system fonts) and its exact
+CSS wrapping — RemoteViews rows don't wrap, so long lines are packed by estimated width.
+
+## Why a token, and how the companion app fits in
+
+The Home Assistant companion app does not share its login with other apps, so this
+app connects to Home Assistant on its own with a **long-lived access token**. The token
+is encrypted with an Android Keystore key and never leaves the device (backups are off).
+
+The companion app is still used for two things:
+
+1. **Opening Home Assistant**: tapping the widget heading opens the companion app
+   (`homeassistant://navigate/<path>` when you set a dashboard path), or the browser if
+   it isn't installed.
+2. **Instant updates (optional)**: Home Assistant can poke the widget through the
+   companion app's `command_broadcast_intent` notification command whenever the route
+   sensor changes:
+
+   ```yaml
+   alias: "WL route widget: push updates"
+   mode: queued
+   triggers:
+     - trigger: state
+       entity_id: sensor.home_work_next_connection
+   actions:
+     - action: notify.mobile_app_YOUR_PHONE
+       data:
+         message: command_broadcast_intent
+         data:
+           intent_package_name: dev.hawl.routewidget
+           intent_action: dev.hawl.routewidget.REFRESH
+   ```
+
+   The receiver only triggers a (debounced) re-read of the route sensors from your HA.
+
+## Setup
+
+1. Install the APK (see *Build*).
+2. Open **WL Route Widget**, enter your Home Assistant URL (and optionally a fallback
+   URL such as your Nabu Casa address), paste a long-lived access token
+   (*Profile → Security → Long-lived access tokens → Create token*), tap **Save and test**.
+3. Add the widget (button in the app, or long-press the home screen → Widgets). Pick
+   a route sensor, or *Pick stops*, and the options (same as the card's editor:
+   heading, more connections 0–3, map pins, data-source line, step-free, "search from
+   here") plus language, theme and the dashboard to open.
+4. Long-press the widget to reconfigure it later.
+5. Optional: allow *Alarms & reminders* in the app so the countdown flips exactly on the
+   minute (otherwise Android may deliver the minute tick up to ~45 s late).
+
+## Refreshing and fair use
+
+- **Countdown**: a non-waking alarm on every minute. While the screen is off it does
+  nothing; the first one after the screen comes on fires at once.
+- **Route mode**: re-reads the sensor every 2 minutes while the screen is on, and ~90 s
+  after the best connection leaves (the integration rolls over 32–60 s after). This
+  only talks to your HA; the integration decides how often Wiener Linien is asked.
+  A 15-minute background job keeps it reasonably fresh while the screen is off.
+- **Pick stops mode** spends your HA user's trip-planner allowance, so it follows the
+  card's cadence exactly (every 120 s, or just after the best connection leaves, never
+  sooner than 60 s; every 10 min for a chosen time; waits out `retry_after`), **only while
+  the screen is on**, and pauses after 30 minutes without a tap (unlocking the phone
+  counts as a visit, so only always-on screens pause).
+
+## Build
+
+Requirements: JDK 17+ (with `javac`), Android SDK with platform `android-37.2`
+(the AndroidX libraries in use require compileSdk ≥ 37.1).
+
+```bash
+./gradlew :app:assembleRelease
+```
+
+The APK is `app/build/outputs/apk/release/app-release.apk`. It is signed with the
+debug key so it installs as-is; use your own signing config to distribute it.
+
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug
+```
+
+The unit tests port the card's own test cases for the route helpers (countdown,
+clock, delays, frequency, paging, refresh cadence, error table, stop search) and run
+the HA client against a mock server (REST, the WebSocket auth handshake, command errors,
+URL fallback).
+
+## Developing without Home Assistant
+
+`tools/fake_ha.py` serves the parts of Home Assistant the widget uses, with data shaped
+like the integration's (a late U3, a change at risk with a broken lift, alternatives
+incl. a NightLine, a disruption, a request budget):
+
+```bash
+python3 tools/fake_ha.py --port 8123 --token test-token
+```
+
+From the Android emulator, use `http://10.0.2.2:8123` and the token `test-token`.
+
+## Layout
+
+```
+app/src/main/java/dev/hawl/routewidget/
+  data/     HaClient (REST + WebSocket), models, settings (encrypted token), widget state
+  logic/    RouteLogic, AdhocLogic, StopSearch, Strings — ports of the card's helpers
+  widget/   Glance widget: RouteWidget, RouteContent (the card), Components, Actions
+  sync/     Refresher (fetch + due rules), Ticker (minute alarm), workers, receivers
+  ui/       Settings, widget configuration, stop and time pickers (Compose)
+tools/fake_ha.py   fake Home Assistant for development
+```
+
+## Credits
+
+- Data: Wiener Linien (data.wien.gv.at), CC BY 4.0, via the Wiener Linien Austria
+  integration (MIT). Layout, rules and German/English texts follow its route card.
+- Icons: [Material Design Icons](https://pictogrammers.com/library/mdi/) (Pictogrammers
+  Free License).
+- Not affiliated with Wiener Linien, Home Assistant or the integration's author.
+  Departures can be late, cancelled or diverted at short notice: check the displays at
+  the stop.

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">WL Route Widget</string>
+    <string name="widget_name">Wiener Linien route</string>
+    <string name="widget_description">The next connection of a Wiener Linien Austria route from Home Assistant, drawn like the route card.</string>
+    <string name="loading">Loading …</string>
+    <string name="preview_leave_in">Leave in</string>
+    <string name="channel_sync">Background refresh</string>
+    <string name="syncing">Refreshing connections …</string>
+
+    <string name="error_auth">Home Assistant refused the access token. Create a new long-lived access token and paste it here.</string>
+    <string name="error_network">Can\'t reach Home Assistant: %1$s</string>
+    <string name="error_not_configured">Enter the Home Assistant URL and an access token first.</string>
+    <string name="error_http">Home Assistant answered with HTTP %1$d.</string>
+    <string name="error_not_loaded">Wiener Linien Austria is installed but has no loaded entry. Set up a stop or a route in Home Assistant first.</string>
+    <string name="error_no_integration">This Home Assistant doesn\'t know the Wiener Linien Austria commands. Install or update the integration.</string>
+    <string name="connection_ok">Connected to Home Assistant %1$s.</string>
+
+    <string name="server_url">Home Assistant URL</string>
+    <string name="server_fallback_url">Fallback URL (optional)</string>
+    <string name="server_fallback_help">Tried when the first one can\'t be reached, e.g. your external or Nabu Casa URL.</string>
+    <string name="server_token">Long-lived access token</string>
+    <string name="server_token_help">In Home Assistant: your profile → Security → Long-lived access tokens → Create token. Stored encrypted on this device only.</string>
+    <string name="show_token">Show token</string>
+    <string name="save_and_test">Save and test</string>
+    <plurals name="matches">
+        <item quantity="one">%1$d match</item>
+        <item quantity="other">%1$d matches</item>
+    </plurals>
+    <string name="matches_more">Showing %1$d of %2$d. Keep typing to narrow it down.</string>
+
+    <string name="settings_intro">A home-screen widget for the Wiener Linien Austria integration\'s route card. It reads your routes from Home Assistant and plans trips with the integration, so no request goes to Wiener Linien from this phone.</string>
+    <string name="section_connection">Home Assistant connection</string>
+    <string name="section_widget">Widget</string>
+    <string name="add_widget_help">Long-press your home screen → Widgets → WL Route Widget, or use the button. Long-press a placed widget to reconfigure it.</string>
+    <string name="add_widget">Add widget to home screen</string>
+    <string name="section_companion">Home Assistant companion app</string>
+    <string name="companion_found">The companion app is installed: tapping the widget heading opens it (at the dashboard path set in the widget, if any).</string>
+    <string name="companion_missing">The companion app isn\'t installed: tapping the widget heading opens Home Assistant in the browser.</string>
+    <string name="push_help">Optional, for updates the moment a route changes: let Home Assistant poke the widget through the companion app. Add this automation (adjust the entity and notify service), and the companion app hands the widget an update signal.</string>
+    <string name="copy_yaml">Copy automation YAML</string>
+    <string name="section_exact">Exact countdown</string>
+    <string name="exact_granted">Allowed: the countdown changes right at each full minute.</string>
+    <string name="exact_missing">Not allowed: Android may update the countdown up to about 45 seconds late. Allow \"Alarms &amp; reminders\" for an exact countdown. Nothing runs while the screen is off either way.</string>
+    <string name="exact_grant">Allow exact alarms</string>
+    <string name="disclaimer">Not affiliated with Wiener Linien or Home Assistant. Data source: Wiener Linien (data.wien.gv.at), CC BY 4.0, via the Wiener Linien Austria integration. Departures can be late, cancelled or diverted at short notice: check the displays at the stop.</string>
+
+    <string name="config_title">Set up route widget</string>
+    <string name="config_connect_first">Connect to Home Assistant first.</string>
+    <string name="retry">Retry</string>
+    <string name="edit_connection">Edit connection</string>
+    <string name="mode_route">Route</string>
+    <string name="mode_adhoc">Pick stops</string>
+    <string name="route_help">A route set up in the integration (Add integration → Route from A to B). The widget shows its Next connection sensor.</string>
+    <string name="no_routes">No routes found on this Home Assistant. Set one up in the integration, or pick stops instead.</string>
+    <string name="entity_manual">Route sensor entity</string>
+    <string name="adhoc_help">Plan between any two stops, like the route card without a route. Uses your Home Assistant user\'s trip-planner allowance (60 an hour), so the widget refreshes only while the screen is on.</string>
+    <string name="from">From</string>
+    <string name="to">To</string>
+    <string name="swap">Swap origin and destination</string>
+    <string name="step_free">Step-free connections</string>
+    <string name="replan_from_change">\"Search from here\" at each change</string>
+    <string name="heading">Heading</string>
+    <string name="heading_help">Leave empty for \"Start → Destination\".</string>
+    <string name="alternatives">More connections</string>
+    <string name="show_map_pins">Show map pins</string>
+    <string name="hide_attribution">Hide data-source line</string>
+    <string name="language">Language</string>
+    <string name="choice_auto">Auto</string>
+    <string name="lang_de" translatable="false">Deutsch</string>
+    <string name="lang_en" translatable="false">English</string>
+    <string name="theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="open_path">Dashboard to open (optional)</string>
+    <string name="open_path_help">Tapping the heading opens the companion app at this path, e.g. lovelace/transit.</string>
+    <string name="save">Save</string>
+    <string name="search_stop">Search stop</string>
+    <string name="when_depart">Depart at</string>
+    <string name="when_arrive">Arrive by</string>
+    <string name="next">Next</string>
+    <string name="vienna_time_note">Vienna time, like the signs at the stop.</string>
+</resources>

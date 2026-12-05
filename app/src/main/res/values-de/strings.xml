@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Wiener Linien Verbindung</string>
+    <string name="widget_description">Die nächste Verbindung einer Wiener-Linien-Austria-Route aus Home Assistant, gezeichnet wie die Routenkarte.</string>
+    <string name="loading">Lädt …</string>
+    <string name="preview_leave_in">Abfahrt in</string>
+    <string name="channel_sync">Aktualisierung im Hintergrund</string>
+    <string name="syncing">Verbindungen werden aktualisiert …</string>
+
+    <string name="error_auth">Home Assistant hat den Zugriffstoken abgelehnt. Erstelle einen neuen langlebigen Zugriffstoken und füge ihn hier ein.</string>
+    <string name="error_network">Home Assistant nicht erreichbar: %1$s</string>
+    <string name="error_not_configured">Gib zuerst die Home-Assistant-Adresse und einen Zugriffstoken ein.</string>
+    <string name="error_http">Home Assistant antwortet mit HTTP %1$d.</string>
+    <string name="error_not_loaded">Wiener Linien Austria ist installiert, hat aber keinen geladenen Eintrag. Richte zuerst eine Haltestelle oder Verbindung in Home Assistant ein.</string>
+    <string name="error_no_integration">Dieses Home Assistant kennt die Befehle von Wiener Linien Austria nicht. Installiere oder aktualisiere die Integration.</string>
+    <string name="connection_ok">Verbunden mit Home Assistant %1$s.</string>
+
+    <string name="server_url">Home-Assistant-Adresse</string>
+    <string name="server_fallback_url">Ausweich-Adresse (optional)</string>
+    <string name="server_fallback_help">Wird probiert, wenn die erste nicht erreichbar ist, z. B. deine externe oder Nabu-Casa-Adresse.</string>
+    <string name="server_token">Langlebiger Zugriffstoken</string>
+    <string name="server_token_help">In Home Assistant: Profil → Sicherheit → Langlebige Zugriffstoken → Token erstellen. Wird nur auf diesem Gerät verschlüsselt gespeichert.</string>
+    <string name="show_token">Token anzeigen</string>
+    <string name="save_and_test">Speichern und testen</string>
+    <plurals name="matches">
+        <item quantity="one">%1$d Treffer</item>
+        <item quantity="other">%1$d Treffer</item>
+    </plurals>
+    <string name="matches_more">%1$d von %2$d Treffern. Tipp weiter, um einzugrenzen.</string>
+
+    <string name="settings_intro">Ein Homescreen-Widget für die Routenkarte der Integration Wiener Linien Austria. Es liest deine Verbindungen aus Home Assistant und plant über die Integration, dieses Telefon fragt die Wiener Linien also nie direkt.</string>
+    <string name="section_connection">Verbindung zu Home Assistant</string>
+    <string name="section_widget">Widget</string>
+    <string name="add_widget_help">Lange auf den Homescreen tippen → Widgets → WL Route Widget, oder den Knopf verwenden. Lange auf ein Widget tippen, um es neu einzurichten.</string>
+    <string name="add_widget">Widget zum Homescreen hinzufügen</string>
+    <string name="section_companion">Home-Assistant-Companion-App</string>
+    <string name="companion_found">Die Companion-App ist installiert: Ein Tipp auf die Überschrift öffnet sie (beim im Widget eingestellten Dashboard, falls gesetzt).</string>
+    <string name="companion_missing">Die Companion-App ist nicht installiert: Ein Tipp auf die Überschrift öffnet Home Assistant im Browser.</string>
+    <string name="push_help">Optional, für Aktualisierungen sofort wenn sich eine Route ändert: Home Assistant stößt das Widget über die Companion-App an. Lege diese Automation an (Entität und Notify-Dienst anpassen), dann reicht die Companion-App ein Aktualisierungssignal an das Widget weiter.</string>
+    <string name="copy_yaml">Automations-YAML kopieren</string>
+    <string name="section_exact">Minutengenauer Countdown</string>
+    <string name="exact_granted">Erlaubt: Der Countdown springt genau zur vollen Minute um.</string>
+    <string name="exact_missing">Nicht erlaubt: Android aktualisiert den Countdown evtl. bis zu etwa 45 Sekunden später. Erlaube „Wecker und Erinnerungen“ für einen genauen Countdown. Bei ausgeschaltetem Bildschirm läuft so oder so nichts.</string>
+    <string name="exact_grant">Genaue Wecker erlauben</string>
+    <string name="disclaimer">Steht in keiner Verbindung zu den Wiener Linien oder Home Assistant. Datenquelle: Wiener Linien (data.wien.gv.at), CC BY 4.0, über die Integration Wiener Linien Austria. Abfahrten können sich kurzfristig verspäten, ausfallen oder umgeleitet werden: Schau auf die Anzeigen an der Haltestelle.</string>
+
+    <string name="config_title">Verbindungs-Widget einrichten</string>
+    <string name="config_connect_first">Verbinde dich zuerst mit Home Assistant.</string>
+    <string name="retry">Nochmal</string>
+    <string name="edit_connection">Verbindung bearbeiten</string>
+    <string name="mode_route">Route</string>
+    <string name="mode_adhoc">Haltestellen wählen</string>
+    <string name="route_help">Eine in der Integration eingerichtete Route (Integration hinzufügen → Route von A nach B). Das Widget zeigt ihren Sensor „Nächste Verbindung“.</string>
+    <string name="no_routes">Keine Routen auf diesem Home Assistant gefunden. Richte eine in der Integration ein oder wähle Haltestellen.</string>
+    <string name="entity_manual">Entität des Routen-Sensors</string>
+    <string name="adhoc_help">Plane zwischen zwei beliebigen Haltestellen, wie die Routenkarte ohne Route. Nutzt das Kontingent deines Home-Assistant-Benutzers (60 pro Stunde), darum aktualisiert das Widget nur bei eingeschaltetem Bildschirm.</string>
+    <string name="from">Von</string>
+    <string name="to">Nach</string>
+    <string name="swap">Start und Ziel tauschen</string>
+    <string name="step_free">Stufenlose Verbindungen</string>
+    <string name="replan_from_change">„Ab hier suchen“ bei jedem Umstieg</string>
+    <string name="heading">Überschrift</string>
+    <string name="heading_help">Leer lassen für „Start → Ziel“.</string>
+    <string name="alternatives">Weitere Verbindungen</string>
+    <string name="show_map_pins">Kartenpins anzeigen</string>
+    <string name="hide_attribution">Datenquelle ausblenden</string>
+    <string name="language">Sprache</string>
+    <string name="choice_auto">Auto</string>
+    <string name="theme">Design</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="open_path">Zu öffnendes Dashboard (optional)</string>
+    <string name="open_path_help">Ein Tipp auf die Überschrift öffnet die Companion-App bei diesem Pfad, z. B. lovelace/oeffis.</string>
+    <string name="save">Speichern</string>
+    <string name="search_stop">Haltestelle suchen</string>
+    <string name="when_depart">Abfahrt um</string>
+    <string name="when_arrive">Ankunft bis</string>
+    <string name="next">Weiter</string>
+    <string name="vienna_time_note">Wiener Zeit, wie auf den Anzeigen an der Haltestelle.</string>
+</resources>
