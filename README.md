@@ -1,4 +1,4 @@
-# WL Route Widget
+# Route Card Widget
 
 An Android home-screen widget that shows a **Wiener Linien Austria** route the way the
 integration's **route card** does — countdown, the strand of rides in line colours,
@@ -72,7 +72,7 @@ The companion app is still used for two things:
    sensor changes:
 
    ```yaml
-   alias: "WL route widget: push updates"
+   alias: "Route card widget: push updates"
    mode: queued
    triggers:
      - trigger: state
@@ -82,8 +82,8 @@ The companion app is still used for two things:
        data:
          message: command_broadcast_intent
          data:
-           intent_package_name: dev.hawl.routewidget
-           intent_action: dev.hawl.routewidget.REFRESH
+           intent_package_name: app.routecardwidget
+           intent_action: app.routecardwidget.REFRESH
    ```
 
    The receiver only triggers a (debounced) re-read of the route sensors from your HA.
@@ -91,7 +91,7 @@ The companion app is still used for two things:
 ## Setup
 
 1. Install the APK (see *Build*).
-2. Open **WL Route Widget**, enter your Home Assistant URL (and optionally a fallback
+2. Open **Route Card Widget**, enter your Home Assistant URL (and optionally a fallback
    URL such as your Nabu Casa address), paste a long-lived access token
    (*Profile → Security → Long-lived access tokens → Create token*), tap **Save and test**.
 3. Add the widget (button in the app, or long-press the home screen → Widgets). Pick
@@ -158,7 +158,7 @@ It listens on 127.0.0.1 only (`--host` to change). From the Android emulator, us
 ## Layout
 
 ```
-app/src/main/java/dev/hawl/routewidget/
+app/src/main/java/app/routecardwidget/
   data/     HaClient (REST + WebSocket), models, settings (encrypted token), widget state
   logic/    RouteLogic, AdhocLogic, StopSearch, Strings — ports of the card's helpers
   widget/   Glance widget: RouteWidget, RouteContent (the card), Components, Actions
@@ -181,3 +181,18 @@ app under *Open-source licences* and are in
 - Not affiliated with Wiener Linien, Home Assistant or the integration's author.
   Departures can be late, cancelled or diverted at short notice: check the displays at
   the stop.
+
+## License
+
+Copyright © 2026 the Route Card Widget authors.
+
+This program is free software: you can redistribute it and/or modify it under the terms
+of the GNU General Public License, version 3, as published by the Free Software
+Foundation. It is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
+
+Parts of it are ported from the Wiener Linien Austria route card (MIT) and it uses
+libraries under the Apache License 2.0; their notices are in
+[`third_party_notices.txt`](app/src/main/res/raw/third_party_notices.txt).
+If you distribute the APK, the GPL requires you to offer the corresponding source code.

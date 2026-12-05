@@ -16,5 +16,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "WLRouteWidget"
+rootProject.name = "RouteCardWidget"
 include(":app")

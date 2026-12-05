@@ -91,7 +91,7 @@
             android:exported="true"
             tools:ignore="ExportedReceiver">
             <intent-filter>
-                <action android:name="dev.hawl.routewidget.REFRESH" />
+                <action android:name="app.routecardwidget.REFRESH" />
             </intent-filter>
         </receiver>
 

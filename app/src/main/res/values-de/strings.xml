@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_name">Wiener Linien Verbindung</string>
-    <string name="widget_description">Die nächste Verbindung einer Wiener-Linien-Austria-Route aus Home Assistant, gezeichnet wie die Routenkarte.</string>
+    <string name="widget_name">Nächste Verbindung</string>
+    <string name="widget_description">Die nächste Verbindung einer Route aus der Integration Wiener Linien Austria in Home Assistant, gezeichnet wie ihre Routenkarte.</string>
     <string name="loading">Lädt …</string>
     <string name="preview_leave_in">Abfahrt in</string>
     <string name="channel_sync">Aktualisierung im Hintergrund</string>
@@ -20,6 +20,7 @@
     <string name="server_fallback_help">Wird probiert, wenn die erste nicht erreichbar ist, z. B. deine externe oder Nabu-Casa-Adresse.</string>
     <string name="server_token">Langlebiger Zugriffstoken</string>
     <string name="server_cleartext_warning">Unverschlüsselt: Dein Token wäre unterwegs lesbar. Für Adressen außerhalb deines Heimnetzes https:// verwenden.</string>
+    <string name="app_licence">Copyright © 2026 die Autoren von Route Card Widget. Diese App ist freie Software: Du kannst sie unter den Bedingungen der GNU General Public License, Version 3, weitergeben und/oder verändern. Sie kommt OHNE JEDE GEWÄHRLEISTUNG. Den vollständigen Text findest du unter „Open-Source-Lizenzen“.</string>
     <string name="licences">Open-Source-Lizenzen</string>
     <string name="server_token_help">In Home Assistant: Profil → Sicherheit → Langlebige Zugriffstoken → Token erstellen. Wird nur auf diesem Gerät verschlüsselt gespeichert.</string>
     <string name="show_token">Token anzeigen</string>
@@ -33,7 +34,7 @@
     <string name="settings_intro">Ein Homescreen-Widget für die Routenkarte der Integration Wiener Linien Austria. Es liest deine Verbindungen aus Home Assistant und plant über die Integration, dieses Telefon fragt die Wiener Linien also nie direkt.</string>
     <string name="section_connection">Verbindung zu Home Assistant</string>
     <string name="section_widget">Widget</string>
-    <string name="add_widget_help">Lange auf den Homescreen tippen → Widgets → WL Route Widget, oder den Knopf verwenden. Lange auf ein Widget tippen, um es neu einzurichten.</string>
+    <string name="add_widget_help">Lange auf den Homescreen tippen → Widgets → Route Card Widget, oder den Knopf verwenden. Lange auf ein Widget tippen, um es neu einzurichten.</string>
     <string name="add_widget">Widget zum Homescreen hinzufügen</string>
     <string name="section_companion">Home-Assistant-Companion-App</string>
     <string name="companion_found">Die Companion-App ist installiert: Ein Tipp auf die Überschrift öffnet sie (beim im Widget eingestellten Dashboard, falls gesetzt).</string>

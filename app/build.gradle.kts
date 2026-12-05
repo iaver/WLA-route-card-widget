@@ -7,13 +7,13 @@ plugins {
 }
 
 android {
-    namespace = "dev.hawl.routewidget"
+    namespace = "app.routecardwidget"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "dev.hawl.routewidget"
+        applicationId = "app.routecardwidget"
         minSdk = 26
         targetSdk = 36
         versionCode = 1
