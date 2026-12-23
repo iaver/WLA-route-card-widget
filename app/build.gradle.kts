@@ -83,6 +83,11 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.zxing.core)
+    constraints {
+        implementation(libs.guava) {
+            because("CameraX 1.7.0 pulls in 33.3.1, affected by CVE-2026-102554 (fixed in 33.7.2)")
+        }
+    }
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

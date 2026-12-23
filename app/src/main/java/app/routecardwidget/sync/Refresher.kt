@@ -15,6 +15,7 @@ import app.routecardwidget.logic.Retry
 import app.routecardwidget.logic.adhocErrorSpec
 import app.routecardwidget.logic.adhocPlanRefreshDelay
 import app.routecardwidget.logic.adhocRetryDelay
+import app.routecardwidget.logic.awaitsFirstPlan
 import app.routecardwidget.logic.isInputDateTime
 import app.routecardwidget.logic.parseIso
 import app.routecardwidget.logic.queryKey
@@ -42,6 +43,9 @@ object Refresher {
     /** Route mode: the integration refreshes 32–60 s after the best connection
      *  leaves; read the sensor again once that has had time to land. */
     const val ENTITY_ROLLOVER_MS = 90_000L
+
+    /** While the sensor has no first plan yet. */
+    const val FIRST_PLAN_RETRY_MS = 30_000L
 
     /** After HA could not be reached. */
     const val NETWORK_RETRY_MS = 60_000L
@@ -72,6 +76,8 @@ object Refresher {
             return nowMs >= state.nextRefreshAtMs
         }
         if (state.error?.code == "entity_missing") return nowMs - state.lastAttemptMs >= ENTITY_REFRESH_MS
+        // Home Assistant just restarted and is still planning: look again at the next minute tick.
+        if (awaitsFirstPlan(state.attrs)) return nowMs - state.lastFetchMs >= FIRST_PLAN_RETRY_MS
         if (nowMs - state.lastFetchMs >= ENTITY_REFRESH_MS) return true
         // The best connection left since the last read: the sensor rolls over shortly after.
         val best = upcomingTrips(state.attrs, state.lastFetchMs).firstOrNull()

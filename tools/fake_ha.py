@@ -227,8 +227,9 @@ class Budget:
                 "requests_max": 5, "requests_refill_s": 60}
 
 
-def make_app(token: str):
+def make_app(token: str, first_plan_after: float = 0):
     budget = Budget()
+    started = time.monotonic()
 
     def authorised(request):
         return request.headers.get("Authorization") == f"Bearer {token}"
@@ -245,7 +246,12 @@ def make_app(token: str):
 
     def route_state():
         a = route_attrs()
-        return {"entity_id": ROUTE, "state": a["trips"][0]["departure"], "attributes": a,
+        state = a["trips"][0]["departure"]
+        if time.monotonic() - started < first_plan_after:
+            # What the integration shows between a restart and its first plan.
+            a = {**a, "trips": [], "fetched_at": None}
+            state = "unknown"
+        return {"entity_id": ROUTE, "state": state, "attributes": a,
                 "last_updated": datetime.now(ZoneInfo("UTC")).isoformat()}
 
     async def api_states(request):
@@ -332,5 +338,7 @@ if __name__ == "__main__":
     parser.add_argument("--token", default="eyJhbGciOiJIUzI1NiJ9.ZmFrZS1oYQ.dGVzdC10b2tlbg")
     parser.add_argument("--host", default="127.0.0.1",
                         help="interface to listen on (the emulator reaches the host's loopback as 10.0.2.2)")
+    parser.add_argument("--first-plan-after", type=float, default=0, metavar="SECONDS",
+                        help="show the route without a plan for this long, as after a Home Assistant restart")
     args = parser.parse_args()
-    web.run_app(make_app(args.token), host=args.host, port=args.port)
+    web.run_app(make_app(args.token, args.first_plan_after), host=args.host, port=args.port)

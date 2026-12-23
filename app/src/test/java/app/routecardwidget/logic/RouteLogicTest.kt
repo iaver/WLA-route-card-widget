@@ -43,6 +43,15 @@ class RouteLogicTest {
     }
 
     @Test
+    fun aRouteWithoutAnyAnswerYetIsLoading() {
+        val fresh = RouteAttrs(origin = "A", destination = "B", active = true, trips = emptyList())
+        assertEquals(true, awaitsFirstPlan(fresh))
+        assertEquals(false, awaitsFirstPlan(fresh.copy(fetched_at = "2026-09-14T05:50:00+00:00")))
+        assertEquals(false, awaitsFirstPlan(fresh.copy(active = false)))
+        assertEquals(false, awaitsFirstPlan(null))
+    }
+
+    @Test
     fun upcomingTripsDropsDepartedAndCancelled() {
         val attrs = RouteAttrs(
             trips = listOf(

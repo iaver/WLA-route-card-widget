@@ -42,6 +42,7 @@ import app.routecardwidget.logic.RideFrequency
 import app.routecardwidget.logic.Retry
 import app.routecardwidget.logic.Strings
 import app.routecardwidget.logic.adhocErrorSpec
+import app.routecardwidget.logic.awaitsFirstPlan
 import app.routecardwidget.logic.budgetNote
 import app.routecardwidget.logic.canReplanFrom
 import app.routecardwidget.logic.catchableDeparture
@@ -285,6 +286,10 @@ private fun routeItems(ctx: RenderCtx, attrs: RouteAttrs?, items: MutableList<It
                 ctx.p,
             )
         }
+        return
+    }
+    if (awaitsFirstPlan(attrs)) {
+        items += { EmptyState(R.drawable.ic_timer_sand, ctx.t("route_loading"), null, ctx.p) }
         return
     }
     val trips = upcomingTrips(attrs, ctx.nowMs)
@@ -951,6 +956,7 @@ private fun compactItems(ctx: RenderCtx): List<Item> {
                 attrs?.active == false -> ctx.t("inactive")
                 ctx.state.error != null -> ctx.t(adhocErrorSpec(ctx.state.error.code, ctx.state.error.translationKey).title)
                 attrs == null -> ctx.t("loading")
+                !ctx.cfg.isAdhoc && awaitsFirstPlan(attrs) -> ctx.t("route_loading")
                 else -> ctx.t("no_trips")
             }
             Text(text, modifier = GlanceModifier.maybeClickable(ctx.run(RefreshAction::class.java)), style = style(ctx.p.secondary, 13.sp))

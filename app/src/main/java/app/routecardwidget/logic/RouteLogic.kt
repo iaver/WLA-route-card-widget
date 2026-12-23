@@ -84,6 +84,13 @@ fun roundedClock(iso: String?): String {
     return viennaClock((ts / 60_000.0).roundToLong() * 60_000)
 }
 
+/**
+ * A route sensor that has planned nothing yet: the integration (2.7.0 and later) shows it
+ * while its first refresh after a restart is still running. Every answer has a `fetched_at`.
+ */
+fun awaitsFirstPlan(attrs: RouteAttrs?): Boolean =
+    attrs != null && attrs.active == true && attrs.fetched_at.isNullOrEmpty()
+
 /** The connections still ahead, best first. A plan for a chosen time keeps them all. */
 fun upcomingTrips(attrs: RouteAttrs?, nowMs: Long): List<RouteTrip> {
     val trips = attrs?.trips ?: return emptyList()
