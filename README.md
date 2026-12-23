@@ -34,8 +34,15 @@ Not affiliated with Wiener Linien, Home Assistant or the integration's author.
 Download the APK from [Releases](https://github.com/iaver/WLA-route-card-widget/releases)
 and open it on the phone (allow installing from your browser or file manager when asked).
 
-Release 0.0.1 is signed with a debug key: uninstall it before installing a later,
-properly signed release.
+Coming from 0.0.1? Uninstall it first: it was signed with a debug key, so newer releases
+can't install over it. You then set up the connection and the widget once more.
+
+Releases from 0.0.2 on are signed with this certificate (SHA-256), which
+`apksigner verify --print-certs <apk>` shows:
+
+```
+cea15328c6b56a0cc463e48e3cc6aa55febed597ce65f89b8f5024edd800b428
+```
 
 ## Setup
 
