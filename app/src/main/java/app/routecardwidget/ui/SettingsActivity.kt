@@ -1,7 +1,6 @@
 package app.routecardwidget.ui
 
 import android.app.AlarmManager
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -49,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.routecardwidget.R
@@ -66,6 +67,9 @@ class SettingsActivity : ComponentActivity() {
         // The token is typed here: keep this screen out of the recent-apps thumbnails.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         setContent { AppTheme { SettingsScreen() } }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) { PinnedWidget.openSetupWhenAdded(this@SettingsActivity) }
+        }
     }
 }
 
@@ -120,20 +124,10 @@ private fun SettingsScreen() {
                 val manager = context.getSystemService(AppWidgetManager::class.java)
                 if (manager.isRequestPinAppWidgetSupported) {
                     OutlinedButton(onClick = {
-                        // Launchers place pinned widgets without running the configure
-                        // activity; the success callback opens it for the new widget id
-                        // (the system fills in EXTRA_APPWIDGET_ID, hence MUTABLE).
-                        val configure = PendingIntent.getActivity(
-                            context,
-                            1,
-                            Intent(context, ConfigActivity::class.java)
-                                .setAction(AppWidgetManager.ACTION_APPWIDGET_CONFIGURE),
-                            PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-                        )
                         manager.requestPinAppWidget(
                             ComponentName(context, RouteWidgetReceiver::class.java),
                             null,
-                            configure,
+                            PinnedWidget.callback(context),
                         )
                     }) { Text(stringResource(R.string.add_widget)) }
                 }

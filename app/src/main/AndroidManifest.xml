@@ -87,6 +87,10 @@
         </receiver>
 
         <receiver
+            android:name=".ui.PinnedReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".sync.TickReceiver"
             android:exported="false" />
 

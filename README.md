@@ -81,7 +81,8 @@ Good to know:
 
 1. Tap **Add widget to home screen** in the app, or long-press the home screen →
    *Widgets* → *Route Card Widget*.
-2. If the setup screen doesn't open by itself, tap the new widget.
+2. The setup screen opens. If you dragged the widget into place and it doesn't, tap the
+   new widget.
 3. Choose **Route** and pick one of your route sensors, or choose **Pick stops** and set
    *From* and *To*.
 4. Set the options: heading, more connections (0–3), map pins, data-source line,
